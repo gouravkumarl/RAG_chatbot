@@ -1,229 +1,105 @@
+# Advanced RAG Chatbot
 
+A Streamlit app for asking questions over one or more PDF files using a local RAG pipeline.
 
+It combines:
 
-# 🔍 Advanced RAG Chatbot
+- PDF extraction with PyMuPDF
+- chunking + embeddings with LangChain and Hugging Face (`intfloat/e5-small`)
+- FAISS vector search
+- local LLM inference through Ollama
 
-A powerful **Retrieval-Augmented Generation (RAG)** system for processing **multiple PDFs** and delivering accurate, **context-aware responses** to user queries. Built in **Python**, it features **GPU-accelerated embeddings**, a **semantic search engine**, and the **Mistral model via Ollama**, wrapped in an intuitive **Streamlit interface**.
+## What this project does well
 
----
+- Upload and process multiple PDFs in one run
+- Build a local FAISS index and reuse it
+- Show source snippets with each answer
+- Track processing stats (time, chunks, chunks/sec)
+- Export chat history and processing stats as JSON
 
-## 🚀 Features
+## Tech stack
 
-* 📄 **Multi-PDF Support** – Upload and process several PDFs at once.
-* ⚡ **GPU-Accelerated Embeddings** – Leverage NVIDIA GPUs for fast processing.
-* 🔎 **Semantic Search** – Uses FAISS for efficient context retrieval with source tracking.
-* 🌐 **Streamlit Interface** – Clean and interactive web UI for document upload, chat, and performance.
-* 🧩 **Highly Configurable** – Adjust chunk size, overlap, batch size, and worker threads.
-* 📊 **Real-time Metrics** – Monitor chunking speed, memory usage, and system stats.
-* 💬 **Chat History Export** – Save and download all chat sessions in JSON format.
+- Python, Streamlit
+- LangChain (`langchain`, `langchain-community`, `langchain-text-splitters`)
+- PyTorch (uses CUDA automatically when available)
+- FAISS
+- Ollama (`mistral:7b-instruct` expected by backend)
 
----
+## Quick start
 
-## 📁 Repository Info
-
-| Field             | Details                                                                   |
-| ----------------- | ------------------------------------------------------------------------- |
-| **Repo Name**     | [Advanced-RAG-Chatbot](https://github.com/milind899/Advanced-RAG-Chatbot) |
-| **License**       | MIT                                                                       |
-| **Language**      | Python                                                                    |
-| **Model**         | [Mistral](https://ollama.ai/library/mistral) via Ollama                   |
-| **Embeddings**    | `intfloat/e5-small` (HuggingFace)                                         |
-| **Interface**     | Streamlit                                                                 |
-| **Vector Store**  | FAISS                                                                     |
-| **PDF Processor** | PyMuPDF                                                                   |
-| **Status**        | 🚧 Actively maintained                                                    |
-
----
-
-## 🖥️ Requirements
-
-### ✅ Hardware
-
-| Type           | Minimum | Recommended                   |
-| -------------- | ------- | ----------------------------- |
-| CPU            | 4-core  | 8-core                        |
-| RAM            | 8 GB    | 16 GB                         |
-| Storage        | 10 GB   | 20 GB                         |
-| GPU (Optional) | ❌       | ✅ NVIDIA (GTX 1060 or higher) |
-
-### ✅ Software
-
-* Python 3.8+
-* Git
-* CUDA Toolkit 11.2+ (for GPU acceleration)
-* Ollama (≥ 0.1.0)
-
----
-
-## ⚙️ Installation
-
-### 1️⃣ Install Python
+### 1) Create and activate a virtual environment
 
 ```bash
-# Download Python from https://python.org
-python --version  # ✅ Ensure it's ≥ 3.8
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 ```
 
-### 2️⃣ Install Git
-
-```bash
-# Download from https://git-scm.com
-git --version
-```
-
-### 3️⃣ Clone Repository
-
-```bash
-git clone https://github.com/milind899/Advanced-RAG-Chatbot.git
-cd Advanced-RAG-Chatbot
-```
-
-### 4️⃣ Create Virtual Environment
-
-```bash
-python -m venv venv
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
-```
-
-### 5️⃣ Install Dependencies
+### 2) Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-#### 📦 Key Libraries
-
-* `streamlit` – Frontend UI
-* `langchain` – RAG orchestration
-* `torch` – Model + CUDA acceleration
-* `transformers` – Embedding generation
-* `faiss-cpu` – Vector similarity search
-* `PyMuPDF` – PDF parser
-
----
-
-## 🤖 Ollama Setup
-
-### Install Ollama
+### 3) Install and run Ollama
 
 ```bash
-curl -fsSL https://ollama.ai/install.sh | sh
 ollama pull mistral
+ollama pull mistral:7b-instruct
 ollama serve
 ```
 
-### Verify Setup
-
-```bash
-curl http://localhost:11434/api/tags
-```
-
-### Enable GPU (Optional)
-
-```bash
-# Verify CUDA
-nvidia-smi
-
-# Enable GPU
-unset OLLAMA_NO_CUDA
-
-# Test with PyTorch
-python -c "import torch; print(torch.cuda.is_available())"
-```
-
----
-
-## 🚀 Run the Application
+### 4) Run the app
 
 ```bash
 streamlit run app.py
 ```
 
-> 🔗 Open your browser at: [http://localhost:8501](http://localhost:8501)
+Open http://localhost:8501.
 
----
+## How the pipeline works
 
-## 💡 How to Use
+1. PDFs are uploaded from the UI in `app.py`.
+2. `create_rag_system(...)` in `rag_backend.py` processes files:
+   - load PDF pages with `PyMuPDFLoader`
+   - split into chunks with `RecursiveCharacterTextSplitter`
+   - embed and index chunks into FAISS
+3. Index + metadata are saved in `faiss_index/`.
+4. Queries are answered with `RetrievalQA` using Ollama + retrieved context.
+5. Answers, confidence estimate, and source docs are shown in the UI.
 
-### 📂 Uploading PDFs
+## Main files
 
-1. Open the app in your browser.
-2. Drag-and-drop or browse to upload PDFs.
-3. Adjust settings from the sidebar:
+- `app.py`: Streamlit interface, upload flow, progress UI, chat, exports
+- `rag_backend.py`: GPU checks, PDF processing, embeddings, FAISS lifecycle, RAG chain
+- `requirements.txt`: runtime and dev dependencies
 
-   * `Chunk Size` (default: 500)
-   * `Overlap` (default: 50)
-   * `Workers` (CPU count default)
-   * `Batch Size` (default: 100)
-4. Click **Process Documents**.
+## Runtime artifacts
 
-### ❓ Asking Questions
+- `faiss_index/`: persisted FAISS index + `metadata.json`
+- `embedding_cache/`: optional pickle cache for embedding batches
 
-* Go to the **Chat with Your Documents** section.
-* Type a question and hit **Send**.
-* View responses with **source links**.
-* Review **chat history** at the bottom.
-* Export your chats via the **Export JSON** button.
+If results look stale, use the app’s **Clear All Data** action or remove these folders.
 
-### 📈 Monitoring & Stats
+## Important configuration
 
-* View chunks/sec, total time in **Performance Metrics**.
-* Sidebar shows **GPU & system usage**.
-* Troubleshoot with real-time logs.
+`ProcessingConfig` in `rag_backend.py`:
 
----
+- `chunk_size` (default `500`)
+- `chunk_overlap` (default `50`)
+- `max_workers` (default CPU count)
+- `batch_size` (default `100`)
+- `embedding_model` (default `intfloat/e5-small`)
+- `index_dir` (default `faiss_index`)
 
-## 🗂️ Project Structure
+Tip: if you hit memory issues, reduce `batch_size` and `max_workers` first.
 
-```
-Advanced-RAG-Chatbot/
-├── app.py              # Streamlit UI
-├── rag_backend.py      # Core RAG logic
-├── requirements.txt    # Dependencies
-├── LICENSE             # MIT License
-├── faiss_index/        # Generated vector store
-├── embedding_cache/    # Cached embeddings
-```
+## Common issues
 
----
+- **“Cannot connect to Ollama”**: make sure `ollama serve` is running.
+- **Model not found**: pull the model used by backend (`mistral:7b-instruct`).
+- **Slow processing**: verify CUDA with `nvidia-smi`; GPU is auto-used when available.
+- **No index found on reload**: process documents once to create `faiss_index/`.
 
-## ⚙️ Configuration Options (in `rag_backend.py`)
+## License
 
-| Parameter          | Description                   | Default           |
-| ------------------ | ----------------------------- | ----------------- |
-| `chunk_size`       | Text chunk size               | 500               |
-| `chunk_overlap`    | Overlap between chunks        | 50                |
-| `max_workers`      | Concurrent threads            | CPU count         |
-| `batch_size`       | Documents per embedding batch | 100               |
-| `embedding_model`  | HuggingFace model             | intfloat/e5-small |
-| `cache_embeddings` | Use embedding cache           | True              |
-
----
-
-## 🧯 Troubleshooting
-
-| Problem                 | Fix                                                            |
-| ----------------------- | -------------------------------------------------------------- |
-| ❌ Ollama not responding | Ensure `ollama serve` is running and model is pulled.          |
-| ❌ CUDA not available    | Install CUDA Toolkit, check `nvidia-smi`, enable with `unset`. |
-| 💥 Memory crash         | Reduce `batch_size` or `chunk_size`, clear cache folders.      |
-| 🐢 Slow performance     | Enable GPU, increase `max_workers`, tune chunking strategy.    |
-
----
-
-## 📬 Support
-
-* 🔧 Use the **Help & Tips** section in the app.
-* 🐛 File issues or suggestions on [GitHub Issues](https://github.com/milind899/Advanced-RAG-Chatbot/issues)
-* 📄 Refer to `rag_backend.py` for logic and model details.
-
----
-
-## 📜 License
-
-This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for more information.
-
-
+MIT. See [LICENSE](LICENSE).
